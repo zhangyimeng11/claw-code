@@ -200,11 +200,24 @@ fn prepare_command(
         return prepared;
     }
 
-    let mut prepared = Command::new("sh");
-    prepared.arg("-lc").arg(command).current_dir(cwd);
+    #[cfg(windows)]
+    let mut prepared = {
+        let mut p = Command::new("cmd");
+        p.arg("/C").arg(command).current_dir(cwd);
+        p
+    };
+    #[cfg(not(windows))]
+    let mut prepared = {
+        let mut p = Command::new("sh");
+        p.arg("-lc").arg(command).current_dir(cwd);
+        p
+    };
     if sandbox_status.filesystem_active {
-        prepared.env("HOME", cwd.join(".sandbox-home"));
-        prepared.env("TMPDIR", cwd.join(".sandbox-tmp"));
+        #[cfg(not(windows))]
+        {
+            prepared.env("HOME", cwd.join(".sandbox-home"));
+            prepared.env("TMPDIR", cwd.join(".sandbox-tmp"));
+        }
     }
     prepared
 }
@@ -227,11 +240,24 @@ fn prepare_tokio_command(
         return prepared;
     }
 
-    let mut prepared = TokioCommand::new("sh");
-    prepared.arg("-lc").arg(command).current_dir(cwd);
+    #[cfg(windows)]
+    let mut prepared = {
+        let mut p = TokioCommand::new("cmd");
+        p.arg("/C").arg(command).current_dir(cwd);
+        p
+    };
+    #[cfg(not(windows))]
+    let mut prepared = {
+        let mut p = TokioCommand::new("sh");
+        p.arg("-lc").arg(command).current_dir(cwd);
+        p
+    };
     if sandbox_status.filesystem_active {
-        prepared.env("HOME", cwd.join(".sandbox-home"));
-        prepared.env("TMPDIR", cwd.join(".sandbox-tmp"));
+        #[cfg(not(windows))]
+        {
+            prepared.env("HOME", cwd.join(".sandbox-home"));
+            prepared.env("TMPDIR", cwd.join(".sandbox-tmp"));
+        }
     }
     prepared
 }
